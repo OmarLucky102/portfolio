@@ -24,4 +24,4 @@ On Vercel the site address is picked up automatically. With a custom domain, set
 
 ## Publishing
 
-Live at https://omar-abdelaty.vercel.app. After a change, run `vercel deploy --prod` in this folder.
+Live at https://omar-abdelaty.vercel.app. Vercel publishes every push to `main`.
