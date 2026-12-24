@@ -1,0 +1,1219 @@
+@import "tailwindcss";
+
+/* One family in three widths: wide for titles, normal for reading, narrow for
+   the lettering on the equipment. The mono face is only for code. */
+@theme inline {
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+  --font-mono: var(--font-martian), ui-monospace, monospace;
+  --color-ground: var(--ground);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-mark: var(--mark);
+}
+
+/* One family of petrol and mint, and one signal colour that always means
+   "press this" or "look here". The page has two states: lights off and lights on. */
+:root {
+  --ground: #0c1c20;
+  --bay: #142a30;
+  --beam: #3d6167;
+  --shade: #081417;
+  --ink: #edf3ef;
+  --soft: #a3bab8;
+  --line: #2c4a50;
+  --mark: #ff8159;
+  --mark-ink: #1d0a04;
+  --enamel: #86bdb6;
+  --enamel-deep: #2b5057;
+  --signal: #ff8159;
+}
+:root[data-lights="on"] {
+  --ground: #e3e9e6;
+  --bay: #c8d5d2;
+  --beam: #f6faf8;
+  --shade: #a5b8b5;
+  --ink: #10262b;
+  --soft: #425a5d;
+  --line: #a9bab7;
+  --mark: #a83b17;
+  --mark-ink: #fff;
+  --enamel: #eef2ec;
+  --enamel-deep: #7fb0aa;
+}
+
+p,
+dd,
+li {
+  text-wrap: pretty;
+}
+
+html {
+  background: var(--ground);
+  color: var(--ink);
+  scroll-padding-top: 5rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+body {
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+@layer components {
+.title {
+  font-stretch: 125%;
+  font-weight: 750;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 3px solid var(--mark);
+  outline-offset: 3px;
+}
+::selection {
+  background: var(--signal);
+  color: #1d0a04;
+}
+
+.link {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
+}
+.link:hover {
+  text-decoration-color: currentColor;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding-inline: 1.375rem;
+  border-radius: 0.375rem;
+  border: 2px solid var(--soft);
+  font-weight: 650;
+  transition: background-color 0.15s, color 0.15s;
+}
+.action:hover {
+  background: color-mix(in oklab, var(--ink) 14%, transparent);
+}
+.action[data-main] {
+  border-color: var(--mark);
+  background: var(--mark);
+  color: var(--mark-ink);
+}
+.action[data-main]:hover {
+  background: color-mix(in oklab, var(--mark), var(--ink) 18%);
+}
+
+/* ---- Header and search ---- */
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--ground);
+  border-bottom: 1px solid var(--line);
+}
+.search {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  padding-inline: 0.875rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.375rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+.search:hover {
+  border-color: var(--soft);
+}
+.search kbd {
+  font: inherit;
+  font-size: 0.8125rem;
+  font-stretch: 82%;
+  color: var(--soft);
+}
+.finder {
+  margin: 12svh auto auto;
+  width: min(38rem, calc(100vw - 2rem));
+  max-width: none;
+  border-radius: 1.25rem;
+  background: linear-gradient(150deg, color-mix(in oklab, var(--enamel), white 34%), var(--enamel) 34%);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.3), 0 8px 0 color-mix(in oklab, var(--enamel), black 44%), 0 40px 80px rgb(0 0 0 / 0.5);
+}
+.finder::backdrop {
+  background: rgb(4 12 14 / 0.66);
+}
+
+/* A line of text that is also a button. */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  min-height: 3.25rem;
+  cursor: pointer;
+  text-align: left;
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+.row:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+/* ---- Equipment ---- */
+
+/* A device lies at an angle on the coloured surface and squares up when used. */
+.pose {
+  --k: 1;
+  transform: perspective(1600px) rotateX(calc(var(--rx, 0deg) * var(--k))) rotateY(calc(var(--ry, 0deg) * var(--k)))
+    rotateZ(calc(var(--rz, 0deg) * var(--k)));
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.rest:hover .pose,
+.rest:focus-within .pose {
+  --k: 0.15;
+}
+
+/* Scrolling lifts it off the surface. Browsers without this show it settled. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ride {
+      animation: ride linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 46%;
+    }
+  }
+}
+@keyframes ride {
+  from {
+    transform: perspective(1600px) translateY(7rem) rotateX(44deg) rotateZ(var(--spin, -8deg)) scale(0.88);
+  }
+}
+
+.device {
+  --e: var(--enamel);
+  --hi: color-mix(in oklab, var(--e), white 34%);
+  --lo: color-mix(in oklab, var(--e), black 30%);
+  --edge: color-mix(in oklab, var(--e), black 44%);
+  --legend: #10201f;
+  --mark: #a5300d;
+  position: relative;
+  isolation: isolate;
+  border-radius: 1.25rem;
+  color: var(--legend);
+  background: linear-gradient(150deg, var(--hi), var(--e) 34%, color-mix(in oklab, var(--e), black 9%));
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255 / 0.5),
+    inset 0 -2px 3px rgb(0 0 0 / 0.18),
+    1px 2px 0 var(--lo),
+    2px 4px 0 var(--lo),
+    3px 6px 0 var(--edge),
+    4px 8px 0 var(--edge),
+    5px 10px 0 var(--edge),
+    14px 24px 18px rgb(0 0 0 / 0.26),
+    40px 64px 70px rgb(0 0 0 / 0.3);
+  transition: background-color 0.3s;
+}
+/* The speckle of enamel paint. */
+.device::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  opacity: 0.3;
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.4 0 0 0 -.35'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.device[data-deep] {
+  --e: var(--enamel-deep);
+  --mark: #ff8159;
+  --legend: #f1f5f0;
+}
+[data-lights="on"] .device[data-deep] {
+  --mark: #a5300d;
+  --legend: #10201f;
+}
+
+.legend {
+  font-stretch: 82%;
+  font-weight: 650;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+}
+
+.screw {
+  position: absolute;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 99px;
+  background: linear-gradient(var(--turn, 35deg), transparent 44%, rgb(0 0 0 / 0.65) 44% 56%, transparent 56%),
+    radial-gradient(circle at 35% 30%, #fff, #a9b0ae 60%, #6d7573);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+}
+
+.grille {
+  background: radial-gradient(circle, rgb(0 0 0 / 0.62) 1.6px, transparent 2px) 0 0 / 9px 9px;
+}
+
+/* ---- Screens ---- */
+
+.bezel {
+  border-radius: 1rem;
+  padding: 0.75rem;
+  background: #151b1b;
+  box-shadow:
+    inset 0 3px 8px rgb(0 0 0 / 0.9),
+    0 1.5px 0 rgb(255 255 255 / 0.38);
+}
+.screen {
+  --mark: #ff8159;
+  scrollbar-color: color-mix(in oklab, currentColor 45%, transparent) transparent;
+  scrollbar-width: thin;
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.625rem;
+  background: var(--glass, #06211f);
+  color: var(--glow, #c8ffe9);
+}
+/* A soft reflection across the glass. */
+.screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(118deg, rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.03) 32%, transparent 32.3%);
+  box-shadow: inset 0 0 28px rgb(0 0 0 / 0.4);
+}
+
+/* ---- Controls ---- */
+
+.key {
+  --c: #e6ede8;
+  --t: #10262b;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.875rem;
+  padding: 0.25rem 1rem;
+  cursor: pointer;
+  border-radius: 0.5rem;
+  color: var(--t);
+  font-stretch: 86%;
+  font-weight: 700;
+  line-height: 1.15;
+  background: linear-gradient(color-mix(in oklab, var(--c), white 26%), var(--c) 55%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.65),
+    0 5px 0 color-mix(in oklab, var(--c), black 38%),
+    0 6px 0 1px rgb(0 0 0 / 0.5),
+    0 10px 12px rgb(0 0 0 / 0.28);
+  transition: transform 0.09s, box-shadow 0.09s;
+}
+.key[data-main] {
+  --c: #ff8159;
+  --t: #1d0a04;
+}
+.key[data-lit]:not([aria-pressed="true"]) {
+  --c: #a9d6cd;
+}
+.key:hover {
+  background: linear-gradient(color-mix(in oklab, var(--c), white 44%), color-mix(in oklab, var(--c), white 14%) 55%);
+}
+.key:active,
+.key[aria-pressed="true"] {
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 2px 4px rgb(0 0 0 / 0.28),
+    0 1px 0 color-mix(in oklab, var(--c), black 38%),
+    0 2px 0 1px rgb(0 0 0 / 0.5);
+}
+.key:disabled {
+  cursor: default;
+  color: color-mix(in oklab, var(--t), transparent 30%);
+  background: color-mix(in oklab, var(--c), #5b7375 45%);
+}
+.key .lamp {
+  margin-right: 0.5rem;
+}
+
+.lamp {
+  display: inline-block;
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 99px;
+  background: #3a4542;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.6), 0 0 0 1.5px rgb(0 0 0 / 0.3);
+}
+.lamp[data-warn] {
+  --l: #ff6a3c;
+}
+.lamp[data-on] {
+  background: radial-gradient(circle at 40% 35%, #fff, var(--l, #7ff0cf) 45%);
+  box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.3), 0 0 10px 2px color-mix(in oklab, var(--l, #7ff0cf), transparent 40%);
+}
+
+/* Shows what to press first. It pulses three times, then waits. */
+.first::after {
+  content: "";
+  position: absolute;
+  inset: -0.625rem;
+  border-radius: inherit;
+  border: 3px solid var(--mark);
+  pointer-events: none;
+  animation: pulse 1.1s ease-out 3;
+}
+@keyframes pulse {
+  from {
+    transform: scale(0.94);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+}
+
+.knob {
+  position: relative;
+  display: block;
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 99px;
+  cursor: grab;
+  touch-action: none;
+  background: repeating-conic-gradient(#0d1212 0 4deg, #2f3838 4deg 9deg);
+  box-shadow:
+    0 0 0 5px rgb(0 0 0 / 0.14),
+    3px 9px 10px rgb(0 0 0 / 0.45);
+}
+.knob:active {
+  cursor: grabbing;
+}
+.knob-cap {
+  position: absolute;
+  inset: 0.625rem;
+  border-radius: inherit;
+  background: conic-gradient(from 20deg, #59625f, #c6cdca, #6c7572, #dfe4e1, #68716e, #b9c0bd, #59625f);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.4);
+  transform: rotate(var(--a, 0deg));
+  transition: transform 0.28s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.knob-cap::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 6%;
+  width: 0.3125rem;
+  height: 34%;
+  margin-left: -0.15625rem;
+  border-radius: 99px;
+  background: #d8481c;
+}
+
+/* A choice printed next to a knob. */
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding-inline: 0.5rem;
+  border-radius: 0.375rem;
+  cursor: pointer;
+  text-align: left;
+}
+.pick:hover {
+  background: rgb(0 0 0 / 0.1);
+}
+
+.rocker {
+  position: relative;
+  width: 3.75rem;
+  height: 2.25rem;
+  flex: none;
+  cursor: pointer;
+  border-radius: 0.375rem;
+  background: #131919;
+  box-shadow: inset 0 2px 5px #000, 0 1.5px 0 rgb(255 255 255 / 0.4);
+}
+/* A taller area to press than the switch itself. */
+.rocker::after {
+  content: "";
+  position: absolute;
+  inset: -0.25rem 0;
+}
+.rocker::before {
+  content: "";
+  position: absolute;
+  inset: 0.25rem;
+  width: 1.625rem;
+  border-radius: 0.25rem;
+  background: linear-gradient(90deg, #747e7b, #dfe4e1);
+  transition: transform 0.15s, background-color 0.15s;
+}
+.rocker[aria-checked="true"]::before {
+  transform: translateX(1.625rem);
+  background: linear-gradient(90deg, #ffa184, #ec5f34);
+}
+
+/* A fader: drag it, tap along it, or use the arrow keys. */
+.fader {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 2.75rem;
+  cursor: grab;
+  background:
+    linear-gradient(#0b1719, #0b1719) center / 100% 0.375rem no-repeat,
+    repeating-linear-gradient(90deg, color-mix(in oklab, var(--legend), transparent 55%) 0 1.5px, transparent 1.5px 5%) center bottom / 100% 0.5rem no-repeat;
+}
+.fader:active {
+  cursor: grabbing;
+}
+.fader::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.5rem;
+  height: 2.25rem;
+  border-radius: 0.3125rem;
+  background: linear-gradient(90deg, #aebdba, #fff 42%, #d8481c 42% 58%, #f4f7f5 58%, #93a4a1);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.4), 2px 6px 7px rgb(0 0 0 / 0.42);
+}
+.fader::-moz-range-thumb {
+  width: 1.5rem;
+  height: 2.25rem;
+  border: 0;
+  border-radius: 0.3125rem;
+  background: linear-gradient(90deg, #aebdba, #fff 42%, #d8481c 42% 58%, #f4f7f5 58%, #93a4a1);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.4), 2px 6px 7px rgb(0 0 0 / 0.42);
+}
+
+/* ---- Bays: the lit stand behind each device ---- */
+
+.bay {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  border-radius: 1.5rem;
+  background: var(--bay);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--beam), transparent 60%);
+}
+.bay::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+/* Each bay is lit from somewhere else, so they are related but not the same. */
+.bay[data-light="lamp"]::before {
+  background: radial-gradient(60% 75% at 50% 30%, var(--beam), transparent 75%), linear-gradient(transparent 55%, var(--shade));
+}
+.bay[data-light="window"]::before {
+  background: linear-gradient(112deg, transparent 24%, var(--beam) 24.3% 41%, transparent 41.3% 44%, var(--beam) 44.3% 61%, transparent 61.3%),
+    linear-gradient(200deg, transparent 40%, var(--shade));
+  opacity: 0.62;
+}
+.bay[data-light="disc"]::before {
+  background: radial-gradient(circle at 64% 40%, var(--beam) 0 min(34%, 15rem), transparent calc(min(34%, 15rem) + 1px)), linear-gradient(transparent 50%, var(--shade));
+  opacity: 0.75;
+}
+.bay[data-light="edge"]::before {
+  background: linear-gradient(153deg, var(--beam), transparent 46%), linear-gradient(153deg, transparent 72%, var(--shade) 72.2%);
+}
+.bay[data-light="dots"]::before {
+  background: radial-gradient(circle, var(--beam) 0 2.4px, transparent 3px) 0 0 / 16px 16px;
+  mask: radial-gradient(70% 90% at 72% 78%, #000, transparent 78%);
+}
+/* A soft light that follows the pointer. Only a transform moves, so it is cheap. */
+.torch {
+  position: absolute;
+  z-index: -1;
+  top: -20rem;
+  left: -20rem;
+  width: 40rem;
+  height: 40rem;
+  border-radius: 99rem;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--beam), transparent 25%), transparent);
+  transition: opacity 0.4s;
+}
+.bay:hover > .torch {
+  opacity: 1;
+}
+
+/* The first device stands in a pool of light. */
+.hero {
+  background: radial-gradient(44rem 24rem at 68% 47%, var(--beam), transparent) no-repeat;
+}
+
+/* A maker's plate riveted beside each project. */
+.plate {
+  position: relative;
+  border-radius: 0.5rem;
+  border: 1.5px solid var(--line);
+  padding: 0.5rem 1.75rem;
+  box-shadow: inset 0 0 0 4px var(--ground), inset 0 0 0 5px var(--line);
+}
+
+/* ---- Inside EuroInspect: scrolling carries a video through five parts of a scanner ---- */
+
+.story-track {
+  height: 420svh;
+}
+.story-pin {
+  position: sticky;
+  top: 4rem;
+  height: calc(100svh - 4rem);
+}
+@media (max-width: 1023px) {
+  /* The heading scrolls away first; only the boards stay. */
+  .story-pin:not(.story-track > *) {
+    position: static;
+    height: auto;
+  }
+}
+@media (max-height: 540px) {
+  .story-track {
+    height: auto;
+  }
+  .story-pin {
+    position: static;
+    height: auto;
+  }
+  .story-track > .story-pin {
+    height: 36rem;
+  }
+}
+.boards {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 16rem;
+  height: 18rem;
+  margin: -9rem 0 0 -8rem;
+  transform-style: preserve-3d;
+  transform: translate(calc(var(--fit, 1) * var(--open, 1) * -5.2rem), calc(var(--fit, 1) * var(--open, 1) * -3.4rem)) scale3d(var(--zoom, 1), var(--zoom, 1), var(--zoom, 1)) rotateX(57deg) rotateZ(-40deg);
+}
+/* The thickness of every part is a stack of shadows that runs straight down the screen. */
+.part {
+  --p: var(--enamel);
+  --edge-c: color-mix(in oklab, var(--p), black 42%);
+  position: absolute;
+  inset: 0;
+  border-radius: 1.75rem;
+  color: #10201f;
+  background: linear-gradient(140deg, color-mix(in oklab, var(--p), white 30%), var(--p) 55%);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--p), white 45%), -0.8px 1px 0 var(--edge-c), -1.7px 2px 0 var(--edge-c), -2.5px 3px 0 var(--edge-c), -3.4px 4px 0 var(--edge-c), -4.2px 5px 0 var(--edge-c), -5.0px 6px 0 var(--edge-c), -5.9px 7px 0 var(--edge-c), -6.7px 8px 0 var(--edge-c), -7.6px 9px 0 var(--edge-c), -8.4px 10px 0 var(--edge-c), -9.2px 11px 0 var(--edge-c), -10.1px 12px 0 var(--edge-c), -10.9px 13px 0 var(--edge-c), -11.8px 14px 0 var(--edge-c), -20px 26px 26px rgb(0 0 0 / 0.38);
+}
+.part[data-kind="board"] {
+  --p: #17413f;
+  --edge-c: #0a2221;
+  border-radius: 1rem;
+  color: #d9efe9;
+  background: linear-gradient(140deg, #1f5450, #143a38 60%);
+}
+.part[data-kind="fan"] {
+  --p: #a9b9b6;
+  border-radius: 1.25rem;
+}
+.part[data-kind="disks"] {
+  --p: #56797a;
+  border-radius: 1.25rem;
+  color: #f1f5f0;
+}
+.part[data-kind="base"] {
+  --p: color-mix(in oklab, var(--enamel), var(--enamel-deep) 38%);
+}
+.part[data-on] {
+  outline: 3px solid var(--signal);
+  outline-offset: 2px;
+}
+.part-name {
+  position: absolute;
+  bottom: 0.7rem;
+  left: 1.25rem;
+  font-size: 1.0625rem;
+}
+.part-glass {
+  position: absolute;
+  inset: 0.9rem 0.9rem auto;
+  height: 9.4rem;
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  padding: 0.8rem 1.1rem;
+  border: 5px solid #101817;
+  border-radius: 1.1rem;
+  color: #c8ffe9;
+  background: linear-gradient(118deg, transparent 40%, rgb(255 255 255 / 0.09) 40.3% 58%, transparent 58.3%), #06211f;
+}
+/* Anything raised a little above its part. */
+.nub,
+.chip,
+.can,
+.disk,
+.record {
+  --c: #e6ede8;
+  --under: color-mix(in oklab, var(--c), black 45%);
+  position: absolute;
+  background: linear-gradient(140deg, color-mix(in oklab, var(--c), white 30%), var(--c) 60%);
+  box-shadow: -0.8px 1px 0 var(--under), -1.7px 2px 0 var(--under), -2.5px 3px 0 var(--under), -3.4px 4px 0 var(--under), -4.2px 5px 0 var(--under), -7px 9px 7px rgb(0 0 0 / 0.35);
+}
+.nub {
+  border-radius: 0.5rem;
+}
+.can {
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 99px;
+  --c: #b9c9c5;
+  background: radial-gradient(circle, #e9f1ee 0 45%, #7d918e 50%);
+  box-shadow: -0.8px 1px 0 var(--under), -1.7px 2px 0 var(--under), -2.5px 3px 0 var(--under), -3.4px 4px 0 var(--under), -4.2px 5px 0 var(--under), -5.0px 6px 0 var(--under), -5.9px 7px 0 var(--under), -6.7px 8px 0 var(--under), -7.6px 9px 0 var(--under), -8.4px 10px 0 var(--under), -13px 15px 8px rgb(0 0 0 / 0.35);
+}
+.chip {
+  --c: #16201f;
+  --under: #04090a;
+  width: 4.45rem;
+  height: 3.6rem;
+  cursor: pointer;
+  border-radius: 0.25rem;
+  color: #e6f5ef;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-stretch: 72%;
+  transition: background-color 0.2s, color 0.2s;
+}
+/* Its legs, top and bottom. */
+.chip::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -0.35rem 0.35rem;
+  background: repeating-linear-gradient(90deg, #cfe0db 0 3px, transparent 3px 8px);
+  clip-path: polygon(0 0, 100% 0, 100% 0.35rem, 0 0.35rem, 0 calc(100% - 0.35rem), 100% calc(100% - 0.35rem), 100% 100%, 0 100%);
+}
+.chip:hover {
+  --c: #2d4442;
+}
+.part[data-on] .chip[data-hot],
+.chip[aria-pressed="true"] {
+  --c: #ff8159;
+  --under: #8a3216;
+  color: #1d0a04;
+}
+.slot,
+.recess {
+  position: absolute;
+  border-radius: 0.5rem;
+  background: #0b1719;
+  box-shadow: inset 3px -3px 0 rgb(0 0 0 / 0.5), inset -3px 4px 6px #000, 0 0 0 1.5px rgb(255 255 255 / 0.22);
+}
+.slot {
+  right: 0.75rem;
+  bottom: 2.5rem;
+  width: 6rem;
+  height: 4.5rem;
+}
+.slot::after {
+  content: "";
+  position: absolute;
+  inset: auto 0.7rem 0.4rem;
+  height: 0.6rem;
+  background: repeating-linear-gradient(90deg, #cfe0db 0 5px, transparent 5px 9px);
+}
+.fins {
+  position: absolute;
+  inset: 0.9rem 0.9rem auto;
+  height: 10rem;
+  border-radius: 0.6rem;
+  background: repeating-linear-gradient(90deg, #dfe8e5 0 4px, #5c706d 4px 9px);
+  box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.4);
+}
+.fan {
+  position: absolute;
+  top: 1.15rem;
+  left: 3.25rem;
+  width: 9.5rem;
+  height: 9.5rem;
+  border-radius: 99rem;
+  background: #0b1719;
+  box-shadow: inset 0 0 0 6px #2a3f41, -0.8px 1px 0 #16272a, -1.7px 2px 0 #16272a, -2.5px 3px 0 #16272a, -3.4px 4px 0 #16272a, -4.2px 5px 0 #16272a, -5.0px 6px 0 #16272a, -5.9px 7px 0 #16272a, -6.7px 8px 0 #16272a, -11px 14px 10px rgb(0 0 0 / 0.4);
+}
+.fan-blades {
+  position: absolute;
+  inset: 0.65rem;
+  border-radius: inherit;
+  background: repeating-conic-gradient(from 0deg, #86a5a1 0deg, #d3e3de 26deg, #0b1719 27deg 45deg);
+  animation: blow 0.7s linear infinite paused;
+}
+.part[data-on] .fan-blades {
+  animation-play-state: running;
+}
+@keyframes blow {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.fan-cap {
+  position: absolute;
+  inset: 3.35rem;
+  border-radius: inherit;
+  background: linear-gradient(140deg, #f1f5f0, #a4b7b3);
+  box-shadow: 0 0 0 2px rgb(0 0 0 / 0.4);
+}
+.disk {
+  --c: #d3ddda;
+  top: 1.2rem;
+  width: 3rem;
+  height: 8.7rem;
+  border-radius: 0.35rem;
+  background: linear-gradient(#10201f 0 0) 50% 1rem / 1.9rem 2.6rem no-repeat, repeating-linear-gradient(#8ea29e 0 2px, transparent 2px 7px) 50% 5rem / 1.9rem 2.2rem no-repeat, linear-gradient(140deg, #f1f5f0, #c3d0cc);
+}
+.disk-lamp {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 1.2rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 99px;
+  background: #3a4542;
+}
+.part[data-on] .disk-lamp {
+  background: #17b98b;
+}
+.record {
+  --c: #e6ede8;
+  left: 1.6rem;
+  width: 12.8rem;
+  height: 1rem;
+  border-radius: 0.2rem;
+}
+.record > i {
+  position: absolute;
+  top: 0.3rem;
+  width: 3.2rem;
+  height: 0.35rem;
+  border-radius: 99px;
+  background: currentColor;
+  opacity: 0.55;
+}
+.part[data-on] .record[data-hot] {
+  --c: #ff8159;
+}
+
+/* The video: a memory card. The bar on its label is the size of the file. */
+.film {
+  position: absolute;
+  right: 1.1rem;
+  bottom: 2.75rem;
+  width: 5.3rem;
+  height: 4rem;
+  border-radius: 0.4rem;
+  background: conic-gradient(from 240deg at 72% 50%, #1d0a04 60deg, transparent 0) 50% 0.45rem / 2rem 2rem no-repeat, linear-gradient(140deg, #ffa184, #ff7447);
+  box-shadow: -0.8px 1px 0 #9a3a1a, -1.7px 2px 0 #9a3a1a, -2.5px 3px 0 #9a3a1a, -3.4px 4px 0 #9a3a1a, -4.2px 5px 0 #9a3a1a, -5.0px 6px 0 #9a3a1a, -10px 12px 12px rgb(0 0 0 / 0.42);
+}
+.film > i {
+  position: absolute;
+  inset: auto 0.6rem 0.55rem;
+  height: 0.55rem;
+  border-radius: 99px;
+  background: linear-gradient(#1d0a04 0 0) 0 / calc(var(--size, 1) * 100%) 100% no-repeat, #ffe0d4;
+}
+
+/* ---- The technologies panel: light running through channels ---- */
+
+.circuit {
+  --gap: 0.875rem;
+  --x: 0.5rem; /* where the trunk runs, from the left of each stop */
+  --inset: 2.25rem; /* where the keys start */
+  display: grid;
+  row-gap: var(--gap);
+}
+.circuit .key {
+  --c: #8fa9a5;
+}
+.circuit .key[data-lit] {
+  --c: #d3f3e8;
+}
+.circuit .key[aria-pressed="true"] {
+  --c: #ff8159;
+  --t: #1d0a04;
+}
+.stop {
+  --node: 1.5rem;
+  position: relative;
+  padding-left: var(--inset);
+}
+.stop-project .key {
+  min-height: 3rem;
+}
+.stop-group {
+  --node: 0.75rem;
+  margin-top: 0.5rem;
+}
+.stop-label {
+  line-height: 1.5rem;
+}
+.stop-keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem 0.5rem;
+  margin-top: 0.5rem;
+}
+.channel {
+  position: absolute;
+  border-radius: 99px;
+  background: #081214;
+  box-shadow: inset 0 1px 2px #000, 0 1px 0 rgb(255 255 255 / 0.2);
+}
+.channel::after {
+  content: "";
+  position: absolute;
+  inset: 0.125rem;
+  border-radius: inherit;
+  background: #ff8159;
+  transition: transform 0.16s linear, clip-path 0.4s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.up,
+.down {
+  left: calc(var(--x) - 0.25rem);
+  width: 0.5rem;
+}
+.up {
+  top: -0.25rem;
+  height: calc(var(--node) + 0.5rem);
+}
+.down {
+  top: calc(var(--node) - 0.25rem);
+  bottom: calc(var(--gap) * -1 - 0.25rem);
+}
+.stop-project + .stop-group > .up {
+  top: -0.75rem;
+  height: calc(var(--node) + 1rem);
+}
+.up::after,
+.down::after {
+  transform: scaleY(0);
+  transform-origin: var(--o);
+}
+.stop[data-up] > .up::after,
+.stop[data-down] > .down::after {
+  transform: none;
+  transition-delay: calc(var(--far) * 0.07s);
+}
+.stop-project:first-child > .up,
+.stop-group:last-child > .down {
+  display: none;
+}
+.stub,
+.rail {
+  top: calc(var(--node) - 0.25rem);
+  left: var(--x);
+  width: calc(var(--inset) - var(--x) - 0.375rem);
+  height: 0.5rem;
+}
+.stub::after,
+.rail::after {
+  clip-path: inset(0 100% 0 0);
+}
+.stub[data-lit]::after,
+.rail[data-lit]::after {
+  clip-path: inset(0);
+  transition-delay: calc(var(--far) * 0.07s);
+}
+.stub {
+  width: calc(var(--inset) - var(--x));
+}
+.drop {
+  display: none;
+}
+.joint {
+  position: absolute;
+  top: calc(var(--node) - 0.4375rem);
+  left: calc(var(--x) - 0.4375rem);
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 99px;
+  background: radial-gradient(circle, #081214 0 30%, #d2ddd9 36% 58%, #71868a 62%);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+}
+
+@media (min-width: 768px) {
+  .circuit {
+    --gap: 1.5rem;
+    --x: 1.25rem;
+    --inset: 2.75rem;
+    --between: 0.625rem;
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    grid-auto-rows: 1fr;
+  }
+  .stop {
+    --node: 2.125rem;
+    grid-row: var(--row);
+  }
+  .stop-project {
+    padding: 0.5rem 0 0;
+  }
+  .stop-project .key {
+    min-height: 3.25rem;
+  }
+  .stop-project > .up,
+  .stop-project > .down,
+  .stop-project > .joint {
+    display: none;
+  }
+  .stub {
+    left: 100%;
+    width: var(--x);
+  }
+  .stop-group {
+    grid-column: 2;
+    margin-top: 0;
+  }
+  .stop-group:nth-child(5) > .up {
+    display: none;
+  }
+  .stop[data-up] > .up::after,
+  .stop[data-down] > .down::after {
+    transform: scaleY(0);
+    transition-delay: 0s;
+  }
+  .up::after,
+  .down::after {
+    transform-origin: var(--o-wide);
+  }
+  .stop[data-wide-up] > .up::after,
+  .stop[data-wide-down] > .down::after {
+    transform: none;
+    transition-delay: calc(var(--far-wide) * 0.09s);
+  }
+  .stop-label {
+    padding-left: 0.25rem;
+  }
+  .stop-keys {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--between);
+    margin-top: 1.625rem;
+  }
+  .stop-keys .key {
+    min-height: 3.25rem;
+  }
+  /* The rail stops at the middle of the last key, and its light at the last one used. */
+  .rail {
+    --keys: calc(100% - var(--inset));
+    width: calc(100% - var(--x) - (100% - var(--inset) - 4 * var(--between)) / 10 + 0.25rem);
+  }
+  .rail::after {
+    --cell: calc((100% - (var(--inset) - var(--x)) + 0.125rem - 4 * var(--between)) / 4.5);
+  }
+  .rail[data-lit]::after {
+    clip-path: inset(0 calc((4 - var(--last)) * (var(--cell) + var(--between))) 0 0);
+    transition-delay: calc(var(--far-wide) * 0.09s);
+  }
+  .drop {
+    display: block;
+    top: -1.125rem;
+    left: calc(50% - 0.25rem);
+    width: 0.5rem;
+    height: 1.375rem;
+  }
+  .drop::after {
+    transform: scaleY(0);
+    transform-origin: top;
+  }
+  .drop[data-lit]::after {
+    transform: none;
+    transition-delay: calc(var(--far-wide) * 0.09s + var(--col) * 0.06s + 0.08s);
+  }
+}
+
+/* ---- Split-flap lettering ---- */
+
+.flap {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.375rem;
+  background: linear-gradient(#1b2a2d 50%, #142023 50%);
+  color: #edf3ef;
+  box-shadow: inset 0 0 0 1px #000, 0 1.5px 0 rgb(255 255 255 / 0.3);
+  perspective: 30rem;
+}
+.flap {
+  isolation: isolate;
+}
+/* The seam sits behind the letters, with a hinge at each side. */
+.flap::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(50% - 1px) 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, #7d9491 0 5px, #060c0d 5px calc(100% - 5px), #7d9491 calc(100% - 5px));
+}
+.flap > span {
+  display: block;
+  animation: flap 0.34s cubic-bezier(0.3, 0.6, 0.4, 1.3) both;
+}
+@keyframes flap {
+  from {
+    transform: rotateX(-92deg);
+  }
+}
+
+/* ---- Moments ---- */
+
+/* A tube television switching on. */
+.warm-up {
+  animation: warm-up 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes warm-up {
+  from {
+    transform: scale(0.7, 0.006);
+    filter: brightness(6);
+  }
+  45% {
+    transform: scale(1, 0.012);
+    filter: brightness(5);
+  }
+}
+.sweep {
+  animation: sweep 1.6s ease-in-out both;
+}
+@keyframes sweep {
+  from {
+    transform: translateY(-10%);
+  }
+  85% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(110%);
+    opacity: 0;
+  }
+}
+.draw {
+  stroke-dasharray: 1;
+  animation: draw 1.2s ease-out both;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+.paper {
+  background: #f8faf7;
+  color: #10262b;
+  box-shadow: 0 1px 0 #fff inset, 8px 14px 24px rgb(0 0 0 / 0.24);
+  /* Torn off the roll. */
+  --tooth: 0.5rem;
+  clip-path: polygon(
+    0 0, 100% 0, 100% calc(100% - var(--tooth)),
+    95% 100%, 90% calc(100% - var(--tooth)), 85% 100%, 80% calc(100% - var(--tooth)), 75% 100%,
+    70% calc(100% - var(--tooth)), 65% 100%, 60% calc(100% - var(--tooth)), 55% 100%, 50% calc(100% - var(--tooth)),
+    45% 100%, 40% calc(100% - var(--tooth)), 35% 100%, 30% calc(100% - var(--tooth)), 25% 100%,
+    20% calc(100% - var(--tooth)), 15% 100%, 10% calc(100% - var(--tooth)), 5% 100%, 0 calc(100% - var(--tooth))
+  );
+}
+.feed {
+  animation: feed 1.1s steps(14) both;
+}
+@keyframes feed {
+  from {
+    transform: translate(var(--feed-x, 0), var(--feed-y, 0));
+  }
+}
+
+.caret {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.1em;
+  vertical-align: text-bottom;
+  background: currentColor;
+}
+
+/* The badge hangs from its strap. */
+.swing {
+  transform-origin: 50% 0;
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .swing {
+      animation: swing linear both;
+      animation-timeline: view();
+    }
+  }
+}
+@keyframes swing {
+  from {
+    transform: rotate(11deg);
+  }
+  35% {
+    transform: rotate(-6deg);
+  }
+  60% {
+    transform: rotate(3deg);
+  }
+  to {
+    transform: rotate(-2deg);
+  }
+}
+
+@media (max-width: 640px) {
+  .pose {
+    --k: 0.45;
+  }
+  .rest:hover .pose,
+  .rest:focus-within .pose {
+    --k: 0;
+  }
+  .device {
+    box-shadow:
+      inset 0 1.5px 0 rgb(255 255 255 / 0.5),
+      inset 0 -2px 3px rgb(0 0 0 / 0.18),
+      1px 2px 0 var(--lo),
+      2px 4px 0 var(--edge),
+      3px 6px 0 var(--edge),
+      10px 20px 26px rgb(0 0 0 / 0.28);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .warm-up,
+  .sweep,
+  .draw,
+  .feed,
+  .first::after,
+  .flap > span,
+  .fan-blades {
+    animation: none;
+  }
+  .sweep {
+    display: none;
+  }
+  .pose,
+  .knob-cap,
+  .channel::after,
+  .chip,
+  .torch {
+    transition: none;
+  }
+}
+}
